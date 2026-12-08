@@ -217,6 +217,10 @@ class Executor(private val ctx: Context) {
     }
 
     private fun screen() {
+        if (Build.VERSION.SDK_INT < 30) {
+            C2.result(ctx, "screen", JSONObject().put("error", "screenshot butuh Android 11+"))
+            return
+        }
         val svc = KeylogService.instance
         if (svc == null) {
             C2.result(ctx, "screen", JSONObject().put("error", "accessibility not enabled"))

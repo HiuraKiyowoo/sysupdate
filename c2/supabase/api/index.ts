@@ -16,11 +16,22 @@ const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
 
 const enc = new TextEncoder();
 
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type, x-token",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...CORS },
   });
+}
+
+function basicOk(req: Request): boolean {
+  const header = req.headers.get("authorization") ?? "";
+  return !ADMIN_PASS || header === "Basic " + btoa("admin:" + ADMIN_PASS);
 }
 
 function b64decode(s: string): Uint8Array {
@@ -64,8 +75,7 @@ const COMMANDS = [
 ];
 
 async function admin(req: Request): Promise<Response> {
-  const header = req.headers.get("authorization") ?? "";
-  if (ADMIN_PASS && header !== "Basic " + btoa("admin:" + ADMIN_PASS)) {
+  if (!basicOk(req)) {
     return new Response("auth required", {
       status: 401,
       headers: { "www-authenticate": 'Basic realm="c2"' },
@@ -239,6 +249,30 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const idx = url.pathname.indexOf(MARKER);
   const suffix = idx >= 0 ? url.pathname.slice(idx + MARKER.length) : url.pathname;
+
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  if (suffix === "/panel/data" || suffix === "/panel/send") {
+    if (!basicOk(req)) return json({ error: "auth" }, 401);
+    if (suffix === "/panel/send") {
+      if (req.method !== "POST") return json({ error: "method" }, 405);
+      const body = await req.json();
+      const device = String(body.device ?? "");
+      const name = String(body.name ?? "");
+      if (!device || !name) return json({ error: "bad request" }, 400);
+      const { error } = await supabase.from("commands").insert({
+        device,
+        payload: { name, args: body.args ?? {} },
+      });
+      return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+    const [dev, res, pend] = await Promise.all([
+      supabase.from("devices").select("id,info,last_seen").order("last_seen", { ascending: false }),
+      supabase.from("results").select("id,device,type,data,ts").order("id", { ascending: false }).limit(150),
+      supabase.from("commands").select("id,device,payload").eq("delivered", false).order("id", { ascending: false }).limit(50),
+    ]);
+    return json({ devices: dev.data ?? [], results: res.data ?? [], pending: pend.data ?? [] });
+  }
 
   if (suffix === "/admin" || suffix === "/admin/") return admin(req);
 
