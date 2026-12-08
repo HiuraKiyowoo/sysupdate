@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -56,7 +55,7 @@ class RatService : Service() {
 
     private suspend fun loop() {
         var registered = false
-        while (isActive) {
+        while (true) {
             try {
                 if (!registered) {
                     C2.register(this)
