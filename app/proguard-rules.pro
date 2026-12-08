@@ -1,0 +1,3 @@
+-keep class com.sys.update.BuildConfig { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**

@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+release.jks
+.idea/
+*.iml
+c2/c2.db
+c2/uploads/
+__pycache__/
+*.pyc
