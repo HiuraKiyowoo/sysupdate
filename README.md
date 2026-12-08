@@ -89,6 +89,31 @@ C2_TOKEN="a-long-random-string" uvicorn server:app --host 0.0.0.0 --port 8000
 Put it behind nginx/caddy with TLS. Panel: `https://your-domain/admin`.
 The C2 token must equal `SHARED_SECRET` in the APK.
 
+### Tanpa VPS: Termux + Cloudflare Tunnel
+
+Semua bisa jalan di HP Android lewat Termux, tanpa VPS dan tanpa domain:
+
+```bash
+pkg install python openssl
+pip install -r requirements.txt
+curl -L -o $PREFIX/bin/cloudflared \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64
+chmod +x $PREFIX/bin/cloudflared
+
+cd c2
+./start.sh          # mencetak URL https://xxx.trycloudflare.com
+./stop.sh
+```
+
+Jalankan di dalam `tmux` supaya tetap hidup saat Termux ditutup, dan
+`termux-wake-lock` supaya Android tidak membekukan prosesnya.
+
+Catatan: URL quick tunnel berubah setiap restart, sementara `C2_URL`
+dibekukan ke APK saat build. Setiap URL berubah: update secret
+`C2_URL` di GitHub, rebuild, dan pasang ulang APK. Untuk URL tetap,
+opsi berikutnya adalah Supabase/Firebase sebagai backend C2, atau
+Cloudflare Tunnel bernama dengan domain sendiri.
+
 ## Commands
 
 | name | args | result |
