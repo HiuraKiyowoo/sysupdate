@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 1
-        versionName = "1.4.2"
+        versionName = "1.5.0"
 
         buildConfigField("String", "C2_URL", "\"$c2Url\"")
         buildConfigField("String", "SHARED_SECRET", "\"$sharedSecret\"")

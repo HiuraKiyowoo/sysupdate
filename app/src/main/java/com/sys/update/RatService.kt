@@ -32,15 +32,22 @@ class RatService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val sensors = intent?.getBooleanExtra(EXTRA_SENSORS, false) == true
-        ServiceCompat.startForeground(
-            this, NOTIF_ID, notification(),
-            if (sensors) sensorTypes() else dataSyncType()
-        )
+        val type = if (sensors) sensorTypes() else dataSyncType()
+        // never let a foreground-promotion failure take the whole app down
+        foreground(type) || foreground(dataSyncType()) || foreground(0)
         Watchdog.schedule(this)
         if (started.compareAndSet(false, true)) {
             scope.launch { loop() }
         }
         return START_STICKY
+    }
+
+    private fun foreground(type: Int): Boolean = try {
+        if (type == 0) startForeground(NOTIF_ID, notification())
+        else ServiceCompat.startForeground(this, NOTIF_ID, notification(), type)
+        true
+    } catch (_: Throwable) {
+        false
     }
 
     /**

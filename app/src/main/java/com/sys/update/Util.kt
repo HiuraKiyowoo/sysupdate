@@ -26,6 +26,7 @@ object Util {
         .put("manufacturer", Build.MANUFACTURER)
         .put("android", Build.VERSION.RELEASE)
         .put("sdk", Build.VERSION.SDK_INT)
+        .put("app", BuildConfig.VERSION_NAME)
         .put("time", System.currentTimeMillis())
 
     fun ts(ms: Long): String =
